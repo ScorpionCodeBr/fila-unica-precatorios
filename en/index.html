@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Queue for Precatórios — a queue no one can silently jump</title>
+<style>
+:root{--ink:#101014;--paper:#ffffff;--muted:#5a5a64;--brass:#b08d3e;--line:#e6e2d8;--bad:#b3261e;--ok:#1e7d32}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;color:var(--ink);background:var(--paper)}
+header{background:var(--ink);color:#fff;padding:3rem 1.25rem 2.25rem}
+.wrap{max-width:880px;margin:0 auto}
+.lang{font-family:system-ui,sans-serif;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
+.lang a{color:#d8c690;text-decoration:none;margin-right:1rem}
+h1{font-size:2.3rem;line-height:1.15;margin:.6rem 0 .5rem}
+.sub{color:#cfcfd6;font-size:1.1rem;max-width:42rem}
+main{padding:2rem 1.25rem 3rem}
+h2{font-size:1.45rem;border-bottom:2px solid var(--brass);padding-bottom:.3rem;margin-top:2.4rem}
+p,li{font-size:1.05rem;line-height:1.65}
+table{border-collapse:collapse;width:100%;font-size:.98rem}
+th,td{border:1px solid var(--line);padding:.55rem .7rem;text-align:left;vertical-align:top}
+th{background:#faf8f2}
+.demo{border:1px solid var(--line);border-radius:10px;padding:1.1rem;background:#fcfbf8}
+.demo h3{margin:.2rem 0 .6rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin:.7rem 0}
+button{font-family:system-ui,sans-serif;font-size:.95rem;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:8px;padding:.55rem .9rem;cursor:pointer}
+button.alt{background:#fff;color:var(--ink)}
+button.warn{background:var(--bad);border-color:var(--bad)}
+ol.fila{font-family:system-ui,sans-serif;font-size:.95rem;line-height:1.9}
+.tag{font-size:.72rem;border:1px solid var(--brass);color:var(--brass);border-radius:99px;padding:.05rem .5rem;margin-left:.4rem;text-transform:uppercase;letter-spacing:.05em}
+#verdict{font-family:system-ui,sans-serif;font-weight:600;min-height:1.5em}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;background:#f2efe7;padding:.1rem .35rem;border-radius:4px}
+footer{border-top:1px solid var(--line);padding:1.4rem 1.25rem 2.4rem;color:var(--muted);font-size:.92rem}
+a{color:#7a5f1e}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="lang"><a href="../pt/">PT</a><a href="../en/">EN</a><a href="../es/">ES</a></div>
+<h1>One Queue for Precatórios</h1>
+<p class="sub">A queue no one can jump <em>silently</em>. The payment order Brazil's Constitution already commands — sealed so that anyone can check it.</p>
+</div></header>
+<main class="wrap">
+<h2>The problem, in plain words</h2>
+<p>When you win a lawsuit against the government in Brazil, you are not paid on the spot: you join a queue called a <strong>precatório</strong>. The Constitution (art. 100) orders payment <strong>exclusively in chronological order</strong>, with preferences for alimentary credits and, among them, for the elderly, the seriously ill and persons with disability. But the list is run by each court's internal systems. If someone is wrongfully paid ahead of you, or the list is rewritten, today you find out late — if at all.</p>
+
+<h2>The queue is not "first come, first served"</h2>
+<table>
+<tr><th>Order</th><th>Who is paid</th><th>Why</th></tr>
+<tr><td>1st</td><td>People aged 60+, seriously ill or with disability, holding alimentary credits — up to 3× the small-value limit; the remainder keeps its chronological place</td><td>Super-preference — CF art. 100, §2</td></tr>
+<tr><td>2nd</td><td>Alimentary credits (wages, retirement, pensions, death/disability indemnities…)</td><td>CF art. 100, §1</td></tr>
+<tr><td>3rd</td><td>Everyone else, in order of presentation</td><td>CF art. 100, head</td></tr>
+</table>
+<p>Selling a precatório (assignment) is allowed — but it <strong>changes only the owner, never the place in the queue</strong> (art. 100, §§13–14).</p>
+
+<h2>The proposed solution</h2>
+<p>No new blockchain. Three simple pieces:</p>
+<ul>
+<li><strong>A diary that only moves forward</strong> — every queue event (entry, preference, sale, payment) is recorded in a list where nothing is erased or edited; a correction means appending a public correction.</li>
+<li><strong>A mathematical seal of the whole queue</strong> — every day, a fingerprint (Merkle root) of the queue in legal order is computed and published <strong>outside the court</strong>: official gazette, the CNJ, independent mirrors. Changing any position afterwards breaks the seal — and everyone notices.</li>
+<li><strong>A creditor's receipt</strong> — whoever joins the queue receives a receipt with their position and a proof they can check in the browser themselves, with no one's permission.</li>
+</ul>
+<p>Result: paying someone out of order stops being an invisible favour and becomes a public fact, detectable the same day — the same fact that today can even ground seizure of the amount (art. 100, §6).</p>
+
+<h2>Demonstration — try to jump this queue</h2>
+<div class="demo">
+<h3>Sample queue (fictitious amounts)</h3>
+<ol class="fila" id="fila"></ol>
+<p>Queue seal (anchor): <code id="root"></code></p>
+<div class="row">
+<button id="btnPay">Pay the next in order</button>
+<button class="warn" id="btnJump">Try to jump: pay the last one (common)</button>
+<button class="alt" id="btnTamper">Tamper with an amount and check the seal</button>
+<button class="alt" id="btnReset">Restart</button>
+</div>
+<p id="verdict"></p>
+<p style="font-size:.85rem;color:var(--muted)">Didactic in-browser demonstration with a simplified checksum. The real prototype, in Python with SHA-256 and a Merkle tree, is in the <a href="https://github.com/ScorpionCodeBr/fila-unica-precatorios">repository</a>.</p>
+</div>
+
+<h2>What this does <u>not</u> solve — honestly</h2>
+<ul>
+<li><strong>It creates no money.</strong> How much the government pays per year is a political decision (today, limits of 1%–5% of revenue for states and municipalities — EC 136/2025). The queue may lawfully move slowly.</li>
+<li><strong>It does not block a new law.</strong> It only guarantees that changing the rule must be public — the past cannot be rewritten in silence.</li>
+<li><strong>It does not replace judges.</strong> Preferences and sales remain legal decisions; the system only makes them checkable.</li>
+</ul>
+<p>Read the full study: <a href="https://github.com/ScorpionCodeBr/fila-unica-precatorios/blob/main/docs/paper.md">paper (EN)</a> · <a href="https://github.com/ScorpionCodeBr/fila-unica-precatorios/blob/main/docs/paper.pt-BR.md">PT</a> · <a href="https://github.com/ScorpionCodeBr/fila-unica-precatorios/blob/main/docs/paper.es.md">ES</a>. Open proposal: any court, body or person may apply and implement it, without authorization.</p>
+</main>
+<footer><div class="wrap">One Queue for Precatórios — open project, not affiliated with any public body. Demonstration data is fictitious.</div></footer>
+<script>
+// Didactic checksum (NOT the real crypto): the Python prototype uses SHA-256 + Merkle.
+function ck(s){let h=5381;for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))>>>0}return h.toString(16).padStart(8,'0')}
+const RPV=100000;
+let state;
+function seed(){state=[
+ {id:'PREC-001',nat:'comum',sup:false,valor:900000,seq:1,pago:0},
+ {id:'PREC-002',nat:'alimentar',sup:false,valor:500000,seq:2,pago:0},
+ {id:'PREC-003',nat:'alimentar',sup:true,valor:800000,seq:3,pago:0},
+ {id:'PREC-004',nat:'comum',sup:false,valor:300000,seq:4,pago:0}];}
+function parcelas(){const out=[];for(const e of state){if(e.sup){const pref=Math.min(e.valor,3*RPV);out.push({id:e.id,parte:'preferencial',classe:0,seq:e.seq,valor:pref,pago:Math.min(e.pago,pref)});const resto=e.valor-pref;if(resto>0)out.push({id:e.id,parte:'principal',classe:1,seq:e.seq,valor:resto,pago:Math.max(0,e.pago-pref)});}else{out.push({id:e.id,parte:'principal',classe:e.nat==='alimentar'?1:2,seq:e.seq,valor:e.valor,pago:e.pago});}}out.sort((a,b)=>a.classe-b.classe||a.seq-b.seq||(a.parte==='preferencial'?0:1)-(b.parte==='preferencial'?0:1));return out;}
+function root(){return ck(parcelas().map(p=>[p.id,p.parte,p.classe,p.seq,p.valor].join(':')).join('|'))}
+let anchor;
+function render(msg,cls){const ol=document.getElementById('fila');ol.innerHTML='';for(const p of parcelas()){const li=document.createElement('li');const aberta=p.valor-p.pago;li.innerHTML=`<strong>${p.id}</strong>/${p.parte==='preferencial'?'super-preference parcel':'main parcel'} — R$ ${(aberta/100).toLocaleString('en-US',{minimumFractionDigits:2})}`+(p.classe===0?'<span class="tag">super-preference</span>':p.classe===1?'<span class="tag">alimentary</span>':'<span class="tag">common</span>')+(aberta<=0?' ✓ paid':'');ol.appendChild(li);}document.getElementById('root').textContent=anchor;const v=document.getElementById('verdict');v.textContent=msg||'';v.className=cls||'';}
+function reset(){seed();anchor=root();render('Queue sealed. Anchor published.','ok');}
+document.getElementById('btnReset').onclick=reset;
+document.getElementById('btnPay').onclick=()=>{const p=parcelas().find(p=>p.valor-p.pago>0);if(!p){render('Queue empty — everyone paid in order.','ok');return;}const e=state.find(x=>x.id===p.id);e.pago+=p.valor-p.pago;render(`Regular payment: ${p.id} was first in the legal order.`,'ok');};
+document.getElementById('btnJump').onclick=()=>{const ps=parcelas().filter(p=>p.valor-p.pago>0);const alvo=ps[ps.length-1];const antes=ps.slice(0,ps.indexOf(alvo)).map(p=>p.id).join(', ');render(`QUEUE-JUMPING DETECTED: paying ${alvo.id} would bypass ${antes}. With the public anchor, anyone can prove this the same day.`,'bad');};
+document.getElementById('btnTamper').onclick=()=>{state[0].valor+=100;const confere=root()===anchor;render(confere?'Seal checks out.':'TAMPERING DETECTED: the computed seal does not match the published anchor ('+anchor+'). The queue was rewritten.',confere?'ok':'bad');state[0].valor-=100;};
+seed();anchor=root();render('Queue sealed. Anchor published.','ok');
+</script>
+</body>
+</html>

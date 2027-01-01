@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fila Única de Precatórios — uma fila que ninguém fura em silêncio</title>
+<style>
+:root{--ink:#101014;--paper:#ffffff;--muted:#5a5a64;--brass:#b08d3e;--line:#e6e2d8;--bad:#b3261e;--ok:#1e7d32}
+*{box-sizing:border-box}body{margin:0;font-family:Georgia,'Times New Roman',serif;color:var(--ink);background:var(--paper)}
+header{background:var(--ink);color:#fff;padding:3rem 1.25rem 2.25rem}
+.wrap{max-width:880px;margin:0 auto}
+.lang{font-family:system-ui,sans-serif;font-size:.85rem;letter-spacing:.08em;text-transform:uppercase}
+.lang a{color:#d8c690;text-decoration:none;margin-right:1rem}
+h1{font-size:2.3rem;line-height:1.15;margin:.6rem 0 .5rem}
+.sub{color:#cfcfd6;font-size:1.1rem;max-width:42rem}
+main{padding:2rem 1.25rem 3rem}
+h2{font-size:1.45rem;border-bottom:2px solid var(--brass);padding-bottom:.3rem;margin-top:2.4rem}
+p,li{font-size:1.05rem;line-height:1.65}
+table{border-collapse:collapse;width:100%;font-size:.98rem}
+th,td{border:1px solid var(--line);padding:.55rem .7rem;text-align:left;vertical-align:top}
+th{background:#faf8f2}
+.demo{border:1px solid var(--line);border-radius:10px;padding:1.1rem;background:#fcfbf8}
+.demo h3{margin:.2rem 0 .6rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin:.7rem 0}
+button{font-family:system-ui,sans-serif;font-size:.95rem;border:1px solid var(--ink);background:var(--ink);color:#fff;border-radius:8px;padding:.55rem .9rem;cursor:pointer}
+button.alt{background:#fff;color:var(--ink)}
+button.warn{background:var(--bad);border-color:var(--bad)}
+ol.fila{font-family:system-ui,sans-serif;font-size:.95rem;line-height:1.9}
+.tag{font-size:.72rem;border:1px solid var(--brass);color:var(--brass);border-radius:99px;padding:.05rem .5rem;margin-left:.4rem;text-transform:uppercase;letter-spacing:.05em}
+#verdict{font-family:system-ui,sans-serif;font-weight:600;min-height:1.5em}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.9em;background:#f2efe7;padding:.1rem .35rem;border-radius:4px}
+footer{border-top:1px solid var(--line);padding:1.4rem 1.25rem 2.4rem;color:var(--muted);font-size:.92rem}
+a{color:#7a5f1e}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="lang"><a href="../pt/">PT</a><a href="../en/">EN</a><a href="../es/">ES</a></div>
+<h1>Fila Única de Precatórios</h1>
+<p class="sub">Uma fila que ninguém consegue furar <em>em silêncio</em>. A ordem de pagamento que a Constituição já manda — selada de um jeito que qualquer pessoa pode conferir.</p>
+</div></header>
+<main class="wrap">
+<h2>O problema, em linguagem simples</h2>
+<p>Quando você ganha uma ação contra o governo, não recebe na hora: entra numa fila chamada <strong>precatório</strong>. A Constituição (art. 100) manda pagar <strong>exclusivamente na ordem cronológica</strong>, com preferências para créditos alimentares e, dentro deles, para idosos, pessoas com doença grave ou com deficiência. Mas a lista é controlada por sistemas internos de cada tribunal. Se alguém for pago antes de você indevidamente, ou se a lista for reescrita, hoje você só descobre tarde — se descobrir.</p>
+
+<h2>A fila não é "quem chegou primeiro"</h2>
+<table>
+<tr><th>Ordem</th><th>Quem recebe</th><th>Por quê</th></tr>
+<tr><td>1º</td><td>Idosos (60+), pessoas com doença grave ou deficiência, com crédito alimentar — até o triplo do limite de pequeno valor; o resto volta ao seu lugar cronológico</td><td>Superpreferência — CF, art. 100, § 2º</td></tr>
+<tr><td>2º</td><td>Créditos alimentares (salário, aposentadoria, pensão, indenização por morte ou invalidez…)</td><td>CF, art. 100, § 1º</td></tr>
+<tr><td>3º</td><td>Todos os demais, na ordem em que foram apresentados</td><td>CF, art. 100, caput</td></tr>
+</table>
+<p>Vender o precatório (cessão) é permitido — mas <strong>muda só o dono, nunca o lugar na fila</strong> (art. 100, §§ 13 e 14).</p>
+
+<h2>A solução proposta</h2>
+<p>Nada de blockchain nova. A proposta usa três peças simples:</p>
+<ul>
+<li><strong>Diário que só anda para a frente</strong> — cada acontecimento da fila (entrada, preferência, venda, pagamento) é registrado numa lista em que nada se apaga nem se edita; corrigir significa acrescentar uma correção pública.</li>
+<li><strong>Um selo matemático da fila inteira</strong> — a cada dia, calcula-se uma "impressão digital" (raiz de Merkle) da fila na ordem legal e publica-se esse selo <strong>fora do tribunal</strong>: Diário Oficial, CNJ, espelhos independentes. Mudar qualquer posição depois disso quebra o selo — e todos percebem.</li>
+<li><strong>Recibo do credor</strong> — quem entra na fila recebe um comprovante com sua posição e uma prova que ele mesmo confere no navegador, sem pedir permissão a ninguém.</li>
+</ul>
+<p>Resultado: pagar alguém fora da ordem deixa de ser um favor invisível e passa a ser um fato público, detectável no mesmo dia — o mesmo fato que hoje fundamenta até o sequestro do valor (art. 100, § 6º).</p>
+
+<h2>Demonstração — tente furar esta fila</h2>
+<div class="demo">
+<h3>Fila de exemplo (valores fictícios)</h3>
+<ol class="fila" id="fila"></ol>
+<p>Selo da fila (âncora): <code id="root"></code></p>
+<div class="row">
+<button id="btnPay">Pagar o próximo da ordem</button>
+<button class="warn" id="btnJump">Tentar furar: pagar o último (comum)</button>
+<button class="alt" id="btnTamper">Adulterar um valor e conferir o selo</button>
+<button class="alt" id="btnReset">Recomeçar</button>
+</div>
+<p id="verdict"></p>
+<p style="font-size:.85rem;color:var(--muted)">Demonstração didática no navegador, com soma de verificação simplificada. O protótipo de verdade, em Python com SHA-256 e árvore de Merkle, está no <a href="https://github.com/ScorpionCodeBr/fila-unica-precatorios">repositório</a>.</p>
+</div>
+
+<h2>O que isto <u>não</u> resolve — honestamente</h2>
+<ul>
+<li><strong>Não cria dinheiro.</strong> Quanto o governo paga por ano é decisão política (hoje, limites de 1% a 5% da receita para estados e municípios — EC 136/2025). A fila pode andar devagar <em>legalmente</em>.</li>
+<li><strong>Não impede uma nova lei.</strong> Garante apenas que mudar a regra tenha de ser público — não dá para reescrever o passado em silêncio.</li>
+<li><strong>Não substitui juízes.</strong> Preferências e vendas continuam decisões jurídicas; o sistema só as torna conferíveis.</li>
+</ul>
+<p>Leia o estudo completo: <a href="https://github.com/ScorpionCodeBr/fila-unica-precatorios/blob/main/docs/paper.pt-BR.md">paper (PT)</a> · <a href="https://github.com/ScorpionCodeBr/fila-unica-precatorios/blob/main/docs/paper.md">EN</a> · <a href="https://github.com/ScorpionCodeBr/fila-unica-precatorios/blob/main/docs/paper.es.md">ES</a>. Proposta aberta: qualquer tribunal, órgão ou pessoa pode aplicar e implementar, sem autorização.</p>
+</main>
+<footer><div class="wrap">Fila Única de Precatórios — projeto aberto, sem vínculo com nenhum órgão público. Dados da demonstração são fictícios.</div></footer>
+<script>
+// Didactic checksum (NOT the real crypto): the Python prototype uses SHA-256 + Merkle.
+function ck(s){let h=5381;for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))>>>0}return h.toString(16).padStart(8,'0')}
+const RPV=100000;
+let state;
+function seed(){state=[
+ {id:'PREC-001',nat:'comum',sup:false,valor:900000,seq:1,pago:0},
+ {id:'PREC-002',nat:'alimentar',sup:false,valor:500000,seq:2,pago:0},
+ {id:'PREC-003',nat:'alimentar',sup:true,valor:800000,seq:3,pago:0},
+ {id:'PREC-004',nat:'comum',sup:false,valor:300000,seq:4,pago:0}];}
+function parcelas(){const out=[];for(const e of state){if(e.sup){const pref=Math.min(e.valor,3*RPV);out.push({id:e.id,parte:'preferencial',classe:0,seq:e.seq,valor:pref,pago:Math.min(e.pago,pref)});const resto=e.valor-pref;if(resto>0)out.push({id:e.id,parte:'principal',classe:1,seq:e.seq,valor:resto,pago:Math.max(0,e.pago-pref)});}else{out.push({id:e.id,parte:'principal',classe:e.nat==='alimentar'?1:2,seq:e.seq,valor:e.valor,pago:e.pago});}}out.sort((a,b)=>a.classe-b.classe||a.seq-b.seq||(a.parte==='preferencial'?0:1)-(b.parte==='preferencial'?0:1));return out;}
+function root(){return ck(parcelas().map(p=>[p.id,p.parte,p.classe,p.seq,p.valor].join(':')).join('|'))}
+let anchor;
+function render(msg,cls){const ol=document.getElementById('fila');ol.innerHTML='';for(const p of parcelas()){const li=document.createElement('li');const aberta=p.valor-p.pago;li.innerHTML=`<strong>${p.id}</strong>/${p.parte} — R$ ${(aberta/100).toLocaleString('pt-BR',{minimumFractionDigits:2})}`+(p.classe===0?'<span class="tag">superpreferência</span>':p.classe===1?'<span class="tag">alimentar</span>':'<span class="tag">comum</span>')+(aberta<=0?' ✓ pago':'');ol.appendChild(li);}document.getElementById('root').textContent=anchor;const v=document.getElementById('verdict');v.textContent=msg||'';v.className=cls||'';}
+function reset(){seed();anchor=root();render('Fila selada. Âncora publicada.','ok');}
+document.getElementById('btnReset').onclick=reset;
+document.getElementById('btnPay').onclick=()=>{const p=parcelas().find(p=>p.valor-p.pago>0);if(!p){render('Fila vazia — todos pagos na ordem.','ok');return;}const e=state.find(x=>x.id===p.id);e.pago+=p.valor-p.pago;render(`Pagamento regular: ${p.id}/${p.parte} era o primeiro da ordem legal.`,'ok');};
+document.getElementById('btnJump').onclick=()=>{const ps=parcelas().filter(p=>p.valor-p.pago>0);const alvo=ps[ps.length-1];const antes=ps.slice(0,ps.indexOf(alvo)).map(p=>p.id+'/'+p.parte).join(', ');render(`FURA-FILA DETECTADO: pagar ${alvo.id}/${alvo.parte} preteriria ${antes}. Com a âncora pública, qualquer pessoa prova isso no mesmo dia.`,'bad');};
+document.getElementById('btnTamper').onclick=()=>{state[0].valor+=100;const confere=root()===anchor;render(confere?'Selo confere.':'ADULTERAÇÃO DETECTADA: o selo calculado não bate com a âncora publicada ('+anchor+'). A fila foi reescrita.',confere?'ok':'bad');state[0].valor-=100;};
+seed();anchor=root();render('Fila selada. Âncora publicada.','ok');
+</script>
+</body>
+</html>

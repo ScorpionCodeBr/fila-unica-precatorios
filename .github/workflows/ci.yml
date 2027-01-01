@@ -1,0 +1,26 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: Python tests (queue, Merkle, fura-fila detection)
+        run: python -m unittest discover -s tests -v
+      - name: Demo smoke
+        run: PYTHONPATH=src python -m fila_unica.demo
+      - name: Site integrity check
+        run: python tools/check_site.py
+      - name: JS syntax of the three site editions
+        run: |
+          for f in index.html pt/index.html en/index.html es/index.html; do
+            python - "$f" <<'PY'
+          import re, sys, pathlib
+          html = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+          js = re.findall(r"<script>(.*?)</script>", html, re.S)
+          pathlib.Path("/tmp/site.js").write_text(js[0] if js else "", encoding="utf-8")
+          PY
+            node --check /tmp/site.js
+          done
