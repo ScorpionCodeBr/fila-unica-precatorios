@@ -2,7 +2,7 @@
 
 ## A queue no one can silently jump: append-only registry, Merkle commitments and public anchors for Brazil's constitutional court-debt payment order
 
-*Technical and institutional proposal. Not an endorsement by any public body. Norms and facts were checked against the cited sources on 31 December 2026; anything that could not be verified is marked as unverified.*
+*Technical and institutional proposal. Not an endorsement by any public body. Norms and facts were checked against the cited sources on 31 December 2026, with a verified update on 1 January 2027 (EC 143/2026 and CNJ Resolution 716/2026); anything that could not be verified is marked as unverified.*
 
 ---
 
@@ -41,7 +41,8 @@ Side rules respected by the design:
 - **EC 113/2021** — Selic as the single adjustment index for judgments against the Treasury; new assignment and set-off rules.
 - **EC 114/2021** — an annual cap for the Union (art. 107-A ADCT) and a payment order for the backlog (§8: RPVs; super-preferred; alimentary up to 3× RPV; other alimentary; all others).
 - **STF, ADIs 7047 and 7064 (30 Nov 2023, rapporteur Justice Luiz Fux)** — the EC 114 cap was confined to fiscal year 2022 and its extensions struck down; extraordinary credits were authorized to clear the backlog.
-- **EC 136/2025 (9 Sep 2025, from PEC 66/2023)** — the current regime: annual payment limits of **1%–5% of net current revenue** for states, the Federal District and municipalities, scaled by the overdue stock (art. 100, §§23 ff.); budget cut-off moved to **1 February** (§5); adjustment by **IPCA + 2% p.a. simple interest, capped at Selic**; the special regime's 2029 deadline abolished. EC 136 is challenged in **ADI 7873**, pending before the STF as of this paper's collection date — the rules are in force.
+- **EC 136/2025 (9 Sep 2025, from PEC 66/2023)** — annual payment limits of **1%–5% of net current revenue** for states, the Federal District and municipalities, scaled by the overdue stock (art. 100, §§23 ff.); budget cut-off moved to **1 February** (§5); adjustment by **IPCA + 2% p.a. simple interest, capped at Selic**; the special regime's 2029 deadline abolished. EC 136 is challenged in **ADI 7873**, pending before the STF as of this paper's collection date — the rules are in force.
+- **EC 143/2026 (11 Dec 2026, in force since publication — art. 9 of the amendment)** — without touching the chronological order, it created **pace** filters for precatórios, focused on federal ones: the **conformity incident** before a specific CNJ collegiate body with Executive participation (art. 100, §5-A) — opened by 31 December, it bars submission of the precatório to the Executive until concluded (§5-B); opened between 31 December and 1 February, it suspends payment of one already submitted (§5-C); a prior **conciliation chamber** for high-value Union precatórios, with uniform conditions and a minimum discount per bracket (§§5-D and 5-E); and **set-off** of precatórios held by states, the Federal District and municipalities with overdue debts to the Union, before budget inclusion (§5-F). In the transition (art. 3 of the amendment), the Union has 30 days from publication to open the incident over precatórios already submitted, with payment stayed, and the Judiciary re-submits the list within 60 days, without those under review. **CNJ Resolution No. 716 of 18 December 2026** created the Precatório Conformity Chamber and regulated the incident — and recorded the point that matters to this model: a suspended precatório **stays on the chronological list, keeping its position** (art. 5, II). It is institutional confirmation of this paper's thesis: the pace may be halted by a public act; the order does not move in silence.
 
 The lesson: **the pace of payment is a recurring political decision** (caps, deadlines and indices change by amendment). **The order is not** — it is the stable core since 1988. That core is exactly what can be sealed technically.
 
@@ -106,7 +107,7 @@ The public tree holds only: pseudonymous requisition identifier, entity, year, c
 
 ## 5. Prototype (demonstration)
 
-`src/fila_unica/` implements the core in pure Python (stdlib `hashlib`/`json` only): legal classes with super-preference fractioning at 3× the RPV limit, assignment without position change, hash-chained log, Merkle tree ordered by the legal key, position proof, and detection of queue-jumping and tampering (retroactive insertion, reordering and value change all break verification against the snapshot). Suite: `tests/test_queue.py` (14 tests). **It is a demonstration** with fictitious values — not an official system, containing no real data, and no substitute for court systems.
+`src/fila_unica/` implements the core in pure Python (stdlib `hashlib`/`json` only): legal classes with super-preference fractioning at 3× the RPV limit (including the exact 3× boundary), assignment without position change with double-assignment rejection and detection, append-only rectification that never edits past events, hash-chained log, Merkle tree ordered by the legal key, position proof, and detection of queue-jumping (including partial preterition) and tampering (retroactive insertion, reordering and value change all break verification against the snapshot). Suite: `tests/test_queue.py` (27 tests). **It is a demonstration** with fictitious values — not an official system, containing no real data, and no substitute for court systems.
 
 ## 6. Honest limits — what this does NOT do
 
@@ -124,12 +125,14 @@ The public tree holds only: pseudonymous requisition identifier, entity, year, c
 4. **CNJ regulation** (updating Resolution 303/2019): snapshot format, anchor periodicity, key policy.
 5. **Entity-by-entity expansion**, with legacy lists sealed by an initial public snapshot open to challenge for a fixed period.
 
-## Sources verified (collected 31 Dec 2026)
+## Sources verified (collected 31 Dec 2026; update 1 Jan 2027)
 
-- Federal Constitution, art. 100, head and §§1, 2, 3, 5, 6, 7, 9, 13, 14 and 23 ff. (compiled text, incl. EC 62/2009, EC 94/2016, EC 113/2021 and EC 136/2025).
+- Federal Constitution, art. 100, head and §§1, 2, 3, 5, 5-A to 5-F, 6, 7, 9, 13, 14 and 23 ff. (compiled text, incl. EC 62/2009, EC 94/2016, EC 113/2021, EC 136/2025 and EC 143/2026).
 - EC 113/2021 (Selic; assignment) and EC 114/2021 (cap — art. 107-A ADCT; §8 order).
 - STF, ADIs 7047 and 7064, judgment of 30 Nov 2023 (cap confined to 2022; derivative unconstitutionality; extraordinary credits).
 - EC 136/2025, promulgated 9 Sep 2025 (1%–5% of net current revenue limits; 1 February cut-off; IPCA + 2% capped at Selic; end of the 2029 deadline); ADI 7873 pending.
+- EC 143/2026, promulgated 11 Dec 2026 and in force since publication (official text at the Presidency's Legislation Portal, checked 1 Jan 2027): art. 100, §§5-A to 5-F (CNJ conformity incident; conciliation chamber for high-value federal precatórios; set-off) and art. 3 of the amendment (30/60-day transition).
+- CNJ Resolution No. 716 of 18 Dec 2026 (official text at the CNJ portal, checked 1 Jan 2027): creates, *ad referendum* of the Plenary, the Precatório Conformity Chamber; art. 5, II — a suspended precatório stays on the chronological list, keeping its position.
 - CNJ Resolution 303/2019, updated by CNJ Resolutions 448/2022 and 482/2022 (precatório management; moment of presentation; chronological list, art. 53; super-preference parcel keeps position).
 - Existing Brazilian secondary market and tokenization of precatórios (court-credit trading platforms): the existence and nature of the practice (liquidity/assignment) verified, with no endorsement of any company; discount percentages from commercial material are **not** adopted in this paper as verified data.
 

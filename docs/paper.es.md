@@ -2,7 +2,7 @@
 
 ## Una fila que nadie puede saltarse en silencio: registro append-only, compromisos de Merkle y anclas públicas para el orden constitucional de pago de los precatórios en Brasil
 
-*Propuesta técnica e institucional. No es un respaldo de ningún órgano. Las normas y los hechos fueron verificados en las fuentes citadas el 31 de diciembre de 2026; lo que no pudo verificarse está marcado como no verificado.*
+*Propuesta técnica e institucional. No es un respaldo de ningún órgano. Las normas y los hechos fueron verificados en las fuentes citadas el 31 de diciembre de 2026, con actualización verificada el 1º de enero de 2027 (EC 143/2026 y Resolución CNJ 716/2026); lo que no pudo verificarse está marcado como no verificado.*
 
 ---
 
@@ -41,7 +41,8 @@ Reglas laterales que el diseño respeta:
 - **EC 113/2021** — corrección de las condenas contra la Hacienda por la Selic, una única vez, hasta el pago; nuevas reglas de cesión y compensación.
 - **EC 114/2021** — creó un techo anual para la Unión (art. 107-A del ADCT) y un orden de pago para los represados (§8º: RPV; superpreferenciales; alimentarios hasta el triple del RPV; demás alimentarios; demás precatórios).
 - **STF, ADIs 7047 y 7064 (30 nov. 2023, ponente Min. Luiz Fux)** — el techo de la EC 114 quedó limitado al ejercicio de 2022 y sus desdoblamientos fueron declarados inconstitucionales; la Corte autorizó créditos extraordinarios para saldar el stock represado.
-- **EC 136/2025 (9 sep. 2025, de la PEC 66/2023)** — régimen actual: límites anuales de pago del **1% al 5% de la receita corriente líquida** para estados, DF y municipios, según el stock en mora (art. 100, §§23 y ss.); fecha de corte anticipada al **1º de febrero** (§5º); corrección por **IPCA + intereses simples del 2% anual, limitados a la Selic**; fin del plazo de 2029 del régimen especial. La EC 136 es cuestionada en la **ADI 7873**, pendiente de juicio en el STF a la fecha de recolección de este paper — las reglas están en vigor.
+- **EC 136/2025 (9 sep. 2025, de la PEC 66/2023)** — límites anuales de pago del **1% al 5% de la receita corriente líquida** para estados, DF y municipios, según el stock en mora (art. 100, §§23 y ss.); fecha de corte anticipada al **1º de febrero** (§5º); corrección por **IPCA + intereses simples del 2% anual, limitados a la Selic**; fin del plazo de 2029 del régimen especial. La EC 136 es cuestionada en la **ADI 7873**, pendiente de juicio en el STF a la fecha de recolección de este paper — las reglas están en vigor.
+- **EC 143/2026 (11 dic. 2026, en vigor desde su publicación — art. 9º de la enmienda)** — sin tocar el orden cronológico, creó filtros de **ritmo** para los precatórios, con foco en los federales: el **incidente de conformidad** ante un órgano colegiado específico del CNJ, con participación del Ejecutivo (art. 100, §5º-A) — instaurado hasta el 31 de diciembre, impide la presentación del precatório al Ejecutivo hasta su conclusión (§5º-B); instaurado entre el 31 de diciembre y el 1º de febrero, suspende el pago del ya presentado (§5º-C); la **cámara de conciliación** previa para precatórios de la Unión de elevado valor, con condiciones uniformes y deságio mínimo por franja (§§5º-D y 5º-E); y la **compensación** de precatórios de estados, DF y municipios con deudas vencidas frente a la Unión, antes de la inclusión en el presupuesto (§5º-F). En la transición (art. 3º de la enmienda), la Unión tiene 30 días desde la publicación para promover el incidente sobre precatórios ya presentados, con sobrestamiento del pago, y el Judiciario vuelve a presentar la lista en 60 días, sin los que estén bajo examen. La **Resolución CNJ nº 716, del 18 de diciembre de 2026**, instituyó la Cámara de Conformidad de Precatórios y disciplinó el incidente — y registró el punto que interesa a este modelo: el precatório suspendido **permanece en la lista de orden cronológico, mantenida su posición** (art. 5º, II). Es la confirmación institucional de la tesis de este paper: se puede frenar el ritmo por acto público; el orden no se mueve en silencio.
 
 La lección de la historia: **el ritmo de pago es una decisión política recurrente** (techos, plazos e índices cambian por enmienda). **El orden, no**: es el núcleo estable desde 1988. Es exactamente ese núcleo el que se puede sellar técnicamente.
 
@@ -106,7 +107,7 @@ El árbol público contiene solo: identificador seudónimo de la requisición, e
 
 ## 5. Prototipo (demostración)
 
-`src/fila_unica/` implementa el núcleo en Python puro (solo `hashlib`/`json`): clases legales con fraccionamiento de la superpreferencia en el triple del RPV, cesión sin cambio de posición, registro encadenado por hash, árbol de Merkle ordenado por la clave jurídica, prueba de posición, detección de salto de fila y de adulteración (inserción retroactiva, reordenación y alteración de valor rompen la verificación contra el snapshot). Suite: `tests/test_queue.py` (14 tests). **Es una demostración** con valores ficticios — no es un sistema oficial, no contiene datos reales y no sustituye los sistemas de los tribunales.
+`src/fila_unica/` implementa el núcleo en Python puro (solo `hashlib`/`json`): clases legales con fraccionamiento de la superpreferencia en el triple del RPV (incluida la frontera exacta de 3× RPV), cesión sin cambio de posición con rechazo y detección de doble cesión, rectificación append-only que nunca edita eventos pasados, registro encadenado por hash, árbol de Merkle ordenado por la clave jurídica, prueba de posición, detección de salto de fila (incluida la preterición parcial) y de adulteración (inserción retroactiva, reordenación y alteración de valor rompen la verificación contra el snapshot). Suite: `tests/test_queue.py` (27 tests). **Es una demostración** con valores ficticios — no es un sistema oficial, no contiene datos reales y no sustituye los sistemas de los tribunales.
 
 ## 6. Límites honestos — lo que esto NO hace
 
@@ -124,12 +125,14 @@ El árbol público contiene solo: identificador seudónimo de la requisición, e
 4. **Normatización por el CNJ** (actualización de la Resolución 303/2019): formato del snapshot, periodicidad del ancla, política de claves.
 5. **Expansión ente a ente**, con las listas legadas selladas por un snapshot inicial público e impugnable por plazo cierto.
 
-## Fuentes verificadas (recolección el 31/12/2026)
+## Fuentes verificadas (recolección el 31/12/2026; actualización el 01/01/2027)
 
-- Constitución Federal, art. 100, *caput* y §§1º, 2º, 3º, 5º, 6º, 7º, 9º, 13, 14 y 23 ss. (texto compilado, incl. EC 62/2009, EC 94/2016, EC 113/2021 y EC 136/2025).
+- Constitución Federal, art. 100, *caput* y §§1º, 2º, 3º, 5º, 5º-A a 5º-F, 6º, 7º, 9º, 13, 14 y 23 ss. (texto compilado, incl. EC 62/2009, EC 94/2016, EC 113/2021, EC 136/2025 y EC 143/2026).
 - EC 113/2021 (Selic; cesión) y EC 114/2021 (techo — art. 107-A del ADCT; orden del §8º).
 - STF, ADIs 7047 y 7064, juicio del 30/11/2023 (techo limitado a 2022; inconstitucionalidades por arrastre; créditos extraordinarios).
 - EC 136/2025, promulgada el 09/09/2025 (límites del 1%–5% de la receita corriente líquida; corte el 1º de febrero; IPCA + 2% limitados a la Selic; fin del plazo de 2029); ADI 7873 pendiente.
+- EC 143/2026, promulgada el 11/12/2026 y en vigor desde su publicación (texto oficial en el Portal de Legislación de la Presidencia de la República, verificado el 01/01/2027): art. 100, §§5º-A a 5º-F (incidente de conformidad en el CNJ; cámara de conciliación para precatórios federales de elevado valor; compensación) y art. 3º de la enmienda (transición de 30/60 días).
+- Resolución CNJ nº 716, del 18/12/2026 (texto oficial en el portal del CNJ, verificado el 01/01/2027): instituye, *ad referendum* del Plenario, la Cámara de Conformidad de Precatórios; art. 5º, II — el precatório suspendido permanece en la lista de orden cronológico, mantenida su posición.
 - Resolución CNJ nº 303/2019, actualizada por las Resoluciones CNJ 448/2022 y 482/2022 (gestión de precatórios; momento de presentación; lista de orden cronológico, art. 53; la parcela superpreferencial mantiene la posición).
 - Mercado secundario y tokenización de precatórios ya existentes en Brasil (plataformas de negociación de créditos judiciales): verificada la existencia de la práctica y su naturaleza (liquidez/cesión), sin respaldo de ninguna empresa; los porcentajes de deságio divulgados por material comercial **no** se adoptan en este paper como dato verificado.
 

@@ -81,7 +81,7 @@ class Parcela:
 @dataclass
 class Event:
     n: int
-    tipo: str                # APRESENTACAO|PREFERENCIA|CESSAO|PAGAMENTO
+    tipo: str                # APRESENTACAO|PREFERENCIA|CESSAO|PAGAMENTO|RETIFICACAO
     entry_id: str
     dados: dict
     prev: str
@@ -149,16 +149,79 @@ class Queue:
                        "teto_centavos": 3 * self.rpv_limit})
         return e
 
-    def ceder(self, entry_id: str, novo_titular_token: str) -> None:
+    def ceder(self, entry_id: str, novo_titular_token: str,
+              de_token: str | None = None) -> None:
         """Cessão (CF art. 100, §§13-14): changes the holder, NEVER the
         position. Takes effect in this model only as a logged event —
         mirroring the legal rule that it only produces effects after
-        communication to the tribunal and the debtor entity."""
+        communication to the tribunal and the debtor entity.
+
+        Double assignment (dupla cessão): if the caller names the cedent
+        (`de_token`) and it is not the CURRENT holder, the assignment is
+        rejected and nothing is logged — the same credit cannot be sold
+        twice by the same holder. A conflicting assignment forged into a
+        copied log is detectable with `cessoes_conflitantes()`."""
         e = self.entries[entry_id]
         old = e.titular_token
+        if de_token is not None and de_token != old:
+            raise ValueError(
+                "conflicting assignment: cedent is not the current holder")
         e.titular_token = novo_titular_token
         self._log("CESSAO", entry_id,
                   {"de": old, "para": novo_titular_token, "seq_fila": e.seq})
+
+    def cessoes_conflitantes(self) -> list[dict]:
+        """Scan the log for double assignments: a CESSAO whose `de` is not
+        the holder produced by the previous CESSAO of the same entry.
+        Returns one dict per conflicting event (empty = no conflict)."""
+        ultimo_para: dict[str, str] = {}
+        conflitos: list[dict] = []
+        for ev in self.events:
+            if ev.tipo != "CESSAO":
+                continue
+            esperado = ultimo_para.get(ev.entry_id)
+            if esperado is not None and ev.dados.get("de") != esperado:
+                conflitos.append({"evento": ev.n, "entry": ev.entry_id,
+                                    "de": ev.dados.get("de"),
+                                    "esperado": esperado})
+            ultimo_para[ev.entry_id] = ev.dados.get("para")
+        return conflitos
+
+    def retificar(self, entry_id: str, novo_valor_centavos: int,
+                  fundamento: str) -> Event:
+        """Rectification (RETIFICACAO): corrects an entry's value by
+        APPENDING an event that references the original APRESENTACAO
+        event — past events are never edited, so their hashes (and any
+        anchored chain head covering them) stay exactly as published.
+        The corrected value re-derives the parcelas (including the 3x RPV
+        superpreference split) and therefore changes the NEXT snapshot;
+        it can never silently rewrite an already anchored one. A
+        rectification may not reduce a parcela below what was already
+        paid on it."""
+        e = self.entries[entry_id]
+        if novo_valor_centavos <= 0:
+            raise ValueError("valor must be positive")
+        if novo_valor_centavos == e.valor_centavos:
+            raise ValueError("rectification must change the value")
+        pagos = self._pagamentos_por_parcela()
+        pref_nova = (min(novo_valor_centavos, 3 * self.rpv_limit)
+                     if e.superpreferente else 0)
+        limites = {"preferencial": pref_nova,
+                   "principal": novo_valor_centavos - pref_nova
+                   if e.superpreferente else novo_valor_centavos}
+        for parte, limite in limites.items():
+            if pagos.get((entry_id, parte), 0) > limite:
+                raise ValueError(
+                    "rectification would cut a parcela below the amount "
+                    "already paid on it")
+        ref = next(ev.n for ev in self.events
+                   if ev.tipo == "APRESENTACAO" and ev.entry_id == entry_id)
+        anterior = e.valor_centavos
+        e.valor_centavos = novo_valor_centavos
+        return self._log("RETIFICACAO", entry_id,
+                         {"valor_anterior": anterior,
+                          "valor_novo": novo_valor_centavos,
+                          "fundamento": fundamento, "ref_evento": ref})
 
     # ---- legal payment order ------------------------------------------
     def parcelas(self) -> list[Parcela]:

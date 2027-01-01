@@ -2,7 +2,7 @@
 
 ## Uma fila que ninguém consegue furar em silêncio: registro append-only, compromissos de Merkle e âncoras públicas para a ordem constitucional de pagamento de precatórios
 
-*Proposta técnica e institucional. Não é endosso de nenhum órgão. Valores e normas citados foram verificados nas fontes indicadas em 31 de dezembro de 2026; o que não pôde ser verificado está marcado como não verificado.*
+*Proposta técnica e institucional. Não é endosso de nenhum órgão. Valores e normas citados foram verificados nas fontes indicadas em 31 de dezembro de 2026, com atualização verificada em 1º de janeiro de 2027 (EC 143/2026 e Resolução CNJ 716/2026); o que não pôde ser verificado está marcado como não verificado.*
 
 ---
 
@@ -47,7 +47,8 @@ Regras laterais que o desenho respeita:
 - **EC 113/2021** — correção das condenações contra a Fazenda pela Selic, uma única vez, até o pagamento; novas regras de cessão e de compensação.
 - **EC 114/2021** — criou teto anual para a União (art. 107-A do ADCT) e uma ordem de pagamento para os represados (§ 8º: RPV; superpreferenciais; alimentares até o triplo do RPV; demais alimentares; demais precatórios).
 - **STF, ADIs 7047 e 7064 (30 nov. 2023, rel. Min. Luiz Fux)** — o teto da EC 114 foi limitado ao exercício de 2022 e seus desdobramentos declarados inconstitucionais; a Corte autorizou créditos extraordinários para quitar o estoque represado.
-- **EC 136/2025 (9 set. 2025, da PEC 66/2023)** — regime atual: limites anuais de pagamento de **1% a 5% da receita corrente líquida** para estados, DF e municípios, conforme o estoque em mora (art. 100, §§ 23 e seguintes); data de corte antecipada para **1º de fevereiro** (§ 5º); correção por **IPCA + juros simples de 2% ao ano, limitados à Selic**; fim do prazo de 2029 do regime especial. A EC 136 é questionada na **ADI 7873**, pendente de julgamento no STF até a data de coleta deste paper — as regras estão em vigor.
+- **EC 136/2025 (9 set. 2025, da PEC 66/2023)** — limites anuais de pagamento de **1% a 5% da receita corrente líquida** para estados, DF e municípios, conforme o estoque em mora (art. 100, §§ 23 e seguintes); data de corte antecipada para **1º de fevereiro** (§ 5º); correção por **IPCA + juros simples de 2% ao ano, limitados à Selic**; fim do prazo de 2029 do regime especial. A EC 136 é questionada na **ADI 7873**, pendente de julgamento no STF até a data de coleta deste paper — as regras estão em vigor.
+- **EC 143/2026 (11 dez. 2026, em vigor desde a publicação — art. 9º da emenda)** — sem tocar na ordem cronológica, criou filtros de **ritmo** para os precatórios, com foco nos federais: o **incidente de conformidade** perante órgão colegiado específico do CNJ, com participação do Executivo (art. 100, § 5º-A) — instaurado até 31 de dezembro, veda a apresentação do precatório ao Executivo até a conclusão (§ 5º-B); instaurado entre 31 de dezembro e 1º de fevereiro, suspende o pagamento do já apresentado (§ 5º-C); a **câmara de conciliação** prévia para precatórios da União de elevado valor, com condições uniformes e deságio mínimo por faixa (§§ 5º-D e 5º-E); e a **compensação** de precatórios de estados, DF e municípios com dívidas vencidas perante a União, antes da inclusão no orçamento (§ 5º-F). Na transição (art. 3º da emenda), a União tem 30 dias da publicação para promover o incidente sobre precatórios já apresentados, com sobrestamento do pagamento, e o Judiciário reapresenta a lista em 60 dias, sem os que estiverem sob exame. A **Resolução CNJ nº 716, de 18 de dezembro de 2026**, instituiu a Câmara de Conformidade de Precatórios e disciplinou o incidente — e registrou o ponto que interessa a este modelo: o precatório suspenso **permanece na lista de ordem cronológica, mantida a sua posição** (art. 5º, II). É a confirmação institucional da tese deste paper: pode-se travar o ritmo por ato público; a ordem não se move em silêncio.
 
 Lição do histórico: **o ritmo de pagamento é decisão política recorrente** (tetos, prazos, índices mudam por emenda). **A ordem, não**: ela é o núcleo estável desde 1988. É exatamente esse núcleo que dá para selar tecnicamente.
 
@@ -115,7 +116,7 @@ A árvore pública contém apenas: identificador pseudônimo da requisição, en
 
 ## 5. Protótipo (demonstração)
 
-`src/fila_unica/` implementa o núcleo em Python puro (só `hashlib`/`json`): classes legais com fracionamento da superpreferência no triplo do RPV, cessão sem mudança de posição, log encadeado por hash, árvore de Merkle ordenada pela chave jurídica, prova de posição, detecção de fura-fila e de adulteração (inserção retroativa, reordenação e alteração de valor quebram a verificação contra o snapshot). Suíte: `tests/test_queue.py` (14 testes). **É uma demonstração** com valores fictícios — não é sistema oficial, não contém dado real e não substitui os sistemas dos tribunais.
+`src/fila_unica/` implementa o núcleo em Python puro (só `hashlib`/`json`): classes legais com fracionamento da superpreferência no triplo do RPV (incluída a fronteira exata de 3× RPV), cessão sem mudança de posição com rejeição e detecção de dupla cessão, retificação append-only que nunca edita eventos passados, log encadeado por hash, árvore de Merkle ordenada pela chave jurídica, prova de posição, detecção de fura-fila (inclusive preterição parcial) e de adulteração (inserção retroativa, reordenação e alteração de valor quebram a verificação contra o snapshot). Suíte: `tests/test_queue.py` (27 testes). **É uma demonstração** com valores fictícios — não é sistema oficial, não contém dado real e não substitui os sistemas dos tribunais.
 
 ## 6. Limites honestos — o que isto NÃO faz
 
@@ -133,12 +134,14 @@ A árvore pública contém apenas: identificador pseudônimo da requisição, en
 4. **Normatização pelo CNJ** (atualização da Resolução 303/2019): formato do snapshot, periodicidade da âncora, política de chaves.
 5. **Expansão ente a ente**, com as listas legadas seladas por um snapshot inicial público e contestável por prazo certo.
 
-## Fontes verificadas (coleta em 31/12/2026)
+## Fontes verificadas (coleta em 31/12/2026; atualização em 01/01/2027)
 
-- Constituição Federal, art. 100, *caput* e §§ 1º, 2º, 3º, 5º, 6º, 7º, 9º, 13, 14 e 23 ss. (texto compilado, incl. EC 62/2009, EC 94/2016, EC 113/2021 e EC 136/2025).
+- Constituição Federal, art. 100, *caput* e §§ 1º, 2º, 3º, 5º, 5º-A a 5º-F, 6º, 7º, 9º, 13, 14 e 23 ss. (texto compilado, incl. EC 62/2009, EC 94/2016, EC 113/2021, EC 136/2025 e EC 143/2026).
 - EC 113/2021 (Selic; cessão) e EC 114/2021 (teto — art. 107-A do ADCT; ordem do § 8º).
 - STF, ADIs 7047 e 7064, julgamento de 30/11/2023 (teto limitado a 2022; inconstitucionalidades por arrastamento; créditos extraordinários).
 - EC 136/2025, promulgada em 09/09/2025 (limites de 1%–5% da RCL; corte em 1º de fevereiro; IPCA + 2% limitados à Selic; fim do prazo de 2029); ADI 7873 pendente.
+- EC 143/2026, promulgada em 11/12/2026 e em vigor desde a publicação (texto oficial no Portal da Legislação da Presidência da República, verificado em 01/01/2027): art. 100, §§ 5º-A a 5º-F (incidente de conformidade no CNJ; câmara de conciliação para precatórios federais de elevado valor; compensação) e art. 3º da emenda (transição de 30/60 dias).
+- Resolução CNJ nº 716, de 18/12/2026 (texto oficial no portal do CNJ, verificado em 01/01/2027): institui, *ad referendum* do Plenário, a Câmara de Conformidade de Precatórios; art. 5º, II — o precatório suspenso permanece na lista de ordem cronológica, mantida a posição.
 - Resolução CNJ nº 303/2019, atualizada pelas Resoluções CNJ 448/2022 e 482/2022 (gestão de precatórios; momento de apresentação; lista de ordem cronológica, art. 53; parcela superpreferencial mantém posição).
 - Mercado secundário e tokenização de precatórios já existentes no Brasil (plataformas de negociação de créditos judiciais): verificada a existência da prática e sua natureza (liquidez/cessão), sem endosso de nenhuma empresa; percentuais de deságio divulgados por material comercial **não** são adotados neste paper como dado verificado.
 

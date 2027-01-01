@@ -116,5 +116,129 @@ class CommitmentTests(unittest.TestCase):
             q.apresentar("PREC-001", "comum", 1)
 
 
+class SuperpreferenceBoundaryTests(unittest.TestCase):
+    def test_exactly_3x_rpv_has_no_principal_remainder(self):
+        q = Queue("E", 2027, RPV)
+        q.apresentar("X", "alimentar", 3 * RPV, superpreferente=True)
+        ps = q.parcelas()
+        self.assertEqual(len(ps), 1)
+        self.assertEqual(ps[0].parte, "preferencial")
+        self.assertEqual(ps[0].valor_centavos, 3 * RPV)
+
+    def test_one_cent_above_3x_rpv_leaves_one_cent_principal(self):
+        q = Queue("E", 2027, RPV)
+        q.apresentar("X", "alimentar", 3 * RPV + 1, superpreferente=True)
+        ps = {p.parte: p for p in q.parcelas()}
+        self.assertEqual(ps["preferencial"].valor_centavos, 3 * RPV)
+        self.assertEqual(ps["principal"].valor_centavos, 1)
+        self.assertEqual(ps["principal"].seq, ps["preferencial"].seq)
+
+    def test_one_cent_below_3x_rpv_is_all_preferential(self):
+        q = Queue("E", 2027, RPV)
+        q.apresentar("X", "alimentar", 3 * RPV - 1, superpreferente=True)
+        ps = q.parcelas()
+        self.assertEqual(len(ps), 1)
+        self.assertEqual(ps[0].valor_centavos, 3 * RPV - 1)
+
+
+class PartialPreteritionTests(unittest.TestCase):
+    def test_partial_payment_to_later_parcela_flags_exact_preterited(self):
+        q = build()
+        v = q.pagar("PREC-002", "principal", 1)  # 1 cent, skipping the pref
+        self.assertTrue(v["fura_fila"])
+        self.assertEqual(v["preteridos"], ["PREC-003/preferencial"])
+
+    def test_partial_payment_of_first_parcela_is_clean_and_keeps_place(self):
+        q = build()
+        v = q.pagar("PREC-003", "preferencial", 1)
+        self.assertFalse(v["fura_fila"])
+        ids = [(p.entry_id, p.parte) for p in q.ordem_pagamento()]
+        self.assertEqual(ids[0], ("PREC-003", "preferencial"))
+
+
+class DoubleAssignmentTests(unittest.TestCase):
+    def test_second_assignment_by_same_holder_is_rejected(self):
+        q = build()
+        dono = q.entries["PREC-002"].titular_token
+        q.ceder("PREC-002", "comprador-1", de_token=dono)
+        n_events = len(q.events)
+        with self.assertRaises(ValueError):
+            q.ceder("PREC-002", "comprador-2", de_token=dono)  # dupla cessão
+        self.assertEqual(q.entries["PREC-002"].titular_token, "comprador-1")
+        self.assertEqual(len(q.events), n_events)  # nothing was logged
+
+    def test_legitimate_resale_chain_is_accepted(self):
+        q = build()
+        dono = q.entries["PREC-002"].titular_token
+        q.ceder("PREC-002", "comprador-1", de_token=dono)
+        q.ceder("PREC-002", "comprador-2", de_token="comprador-1")
+        self.assertEqual(q.entries["PREC-002"].titular_token, "comprador-2")
+        self.assertEqual(q.cessoes_conflitantes(), [])
+
+    def test_forged_conflicting_assignment_in_log_is_detected(self):
+        q = build()
+        dono = q.entries["PREC-002"].titular_token
+        q.ceder("PREC-002", "comprador-1", de_token=dono)
+        q._log("CESSAO", "PREC-002",
+               {"de": dono, "para": "comprador-2", "seq_fila": 2})
+        conflitos = q.cessoes_conflitantes()
+        self.assertEqual(len(conflitos), 1)
+        self.assertEqual(conflitos[0]["entry"], "PREC-002")
+        self.assertEqual(conflitos[0]["esperado"], "comprador-1")
+
+
+class RectificationTests(unittest.TestCase):
+    def test_rectification_appends_and_never_edits_past_events(self):
+        q = build()
+        hashes_antes = [ev.hash for ev in q.events]
+        snap_antes = q.snapshot()
+        ev = q.retificar("PREC-001", 950_000, "erro material no valor")
+        self.assertEqual(ev.tipo, "RETIFICACAO")
+        self.assertEqual(ev.dados["valor_anterior"], 900_000)
+        self.assertEqual(ev.dados["ref_evento"], 1)
+        self.assertEqual([e.hash for e in q.events[:len(hashes_antes)]],
+                         hashes_antes)
+        self.assertTrue(q.verify_chain())
+        # the anchored snapshot no longer matches the rectified queue,
+        # and the rectified queue snapshots consistently on its own
+        self.assertFalse(Queue.verificar_snapshot(snap_antes, q.parcelas()))
+        self.assertTrue(Queue.verificar_snapshot(q.snapshot(), q.parcelas()))
+        ps = {p.parte: p for p in q.parcelas() if p.entry_id == "PREC-001"}
+        self.assertEqual(ps["principal"].valor_centavos, 950_000)
+
+    def test_rectification_recomputes_superpreference_split(self):
+        q = build()
+        q.retificar("PREC-003", 250_000, "valor corrigido para baixo")
+        ps = q.parcelas()
+        partes = [p for p in ps if p.entry_id == "PREC-003"]
+        self.assertEqual(len(partes), 1)  # now entirely within 3x RPV
+        self.assertEqual(partes[0].parte, "preferencial")
+        self.assertEqual(partes[0].valor_centavos, 250_000)
+
+    def test_rectification_below_amount_already_paid_is_rejected(self):
+        q = build()
+        q.pagar("PREC-003", "preferencial", 3 * RPV)
+        with self.assertRaises(ValueError):
+            q.retificar("PREC-003", 100_000, "cortaria parcela já paga")
+        self.assertEqual(q.entries["PREC-003"].valor_centavos, 800_000)
+
+
+class RetroactiveInsertionTests(unittest.TestCase):
+    def test_event_inserted_in_the_middle_breaks_the_chain(self):
+        q = build()
+        from fila_unica.queue import Event
+        falso = Event(n=2, tipo="APRESENTACAO", entry_id="PREC-FAKE",
+                      dados={"seq": 0}, prev=q.events[0].hash)
+        falso.hash = falso.compute()
+        q.events.insert(1, falso)
+        self.assertFalse(q.verify_chain())
+
+    def test_rewriting_presentation_seq_breaks_snapshot(self):
+        q = build()
+        snap = q.snapshot()
+        q.entries["PREC-004"].seq = 0  # retroactive jump to the front
+        self.assertFalse(Queue.verificar_snapshot(snap, q.parcelas()))
+
+
 if __name__ == "__main__":
     unittest.main()
